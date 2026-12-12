@@ -199,6 +199,8 @@ async function start() {
     }
     if (p.status === 'bloqueado' && !S.admin) {
       html += `<div class="wait"><h2>Acesso suspenso</h2><p>Fale com a equipe pelo e-mail ministerioportadoresdaluz@gmail.com.</p></div>`;
+    } else if (!visibleCats.length && S.admin && S.user.emailVerified) {
+      html += `<div class="msg show ok" style="margin-bottom:1rem">Você está no login de administração. Ainda não há aulas cadastradas: use o <strong>Painel do ministério</strong> logo abaixo para criar cursos, adicionar aulas e liberar alunos.</div>`;
     } else if (!visibleCats.length) {
       html += `<div class="wait"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
         <h2>Cadastro recebido!</h2><p>Seus dados chegaram para a equipe do Ministério Portadores da Luz. Assim que os cursos forem liberados para você, eles aparecem aqui.</p>
