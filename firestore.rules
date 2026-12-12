@@ -1,0 +1,41 @@
+rules_version = '2';
+// Regras do banco de dados dos cursos (Firebase Firestore).
+// Só os e-mails de administração (confirmados) gerenciam cursos e alunos.
+// Cada aluno só lê as aulas que foram liberadas para ele.
+service cloud.firestore {
+  match /databases/{db}/documents {
+    function signedIn() { return request.auth != null; }
+    function isAdmin() {
+      return signedIn() && request.auth.token.email_verified == true
+        && request.auth.token.email in ['ministerioportadoresdaluz@gmail.com'];
+    }
+    function me() { return get(/databases/$(db)/documents/usuarios/$(request.auth.uid)).data; }
+    function active() {
+      return signedIn() && exists(/databases/$(db)/documents/usuarios/$(request.auth.uid))
+        && me().status != 'bloqueado';
+    }
+
+    match /usuarios/{uid} {
+      allow read: if isAdmin() || (signedIn() && request.auth.uid == uid);
+      allow create: if signedIn() && request.auth.uid == uid
+        && request.resource.data.status == 'pendente'
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.categorias.size() == 0
+        && request.resource.data.aulas.size() == 0;
+      allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'categorias', 'aulas', 'email']));
+      allow delete: if isAdmin();
+    }
+
+    match /categorias/{id} {
+      allow read: if signedIn();
+      allow write: if isAdmin();
+    }
+
+    match /aulas/{id} {
+      allow read: if isAdmin()
+        || (active() && (resource.data.categoria in me().categorias || id in me().aulas));
+      allow write: if isAdmin();
+    }
+  }
+}
