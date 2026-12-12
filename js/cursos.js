@@ -121,7 +121,7 @@ async function start() {
         <div class="field"><label for="f-email">E-mail</label><input id="f-email" type="email" required autocomplete="email"></div>
         ${m !== 'esqueci' ? `<div class="field"><label for="f-senha">Senha</label><input id="f-senha" type="password" required minlength="6" autocomplete="${m === 'cadastro' ? 'new-password' : 'current-password'}"></div>` : ''}
         ${m === 'cadastro' ? `<div class="field"><label for="f-senha2">Repita a senha</label><input id="f-senha2" type="password" required minlength="6" autocomplete="new-password"></div>
-          <label class="small" style="display:flex;gap:.6rem;align-items:flex-start"><input type="checkbox" id="f-ok" style="margin-top:.3rem"> Autorizo o Ministério Portadores da Luz a usar meus dados apenas para a gestão dos cursos.</label>` : ''}
+          <label class="check" for="f-ok"><input type="checkbox" id="f-ok"> Autorizo o Ministério Portadores da Luz a usar meus dados apenas para a gestão dos cursos.</label>` : ''}
         <div class="msg" id="am" role="status"></div>
         <button class="btn btn-primary" type="submit">${{ entrar: 'Entrar', cadastro: 'Cadastrar', esqueci: 'Enviar link' }[m]}</button>
         <div class="center" style="display:flex;flex-direction:column;gap:.3rem">

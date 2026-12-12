@@ -174,3 +174,12 @@ footer{border-top:1px solid var(--line);padding:2.6rem 0;text-align:center;color
 footer img{width:90px;margin:0 auto 1rem}
 footer .fl{display:flex;justify-content:center;gap:1.2rem;margin-bottom:.8rem;flex-wrap:wrap}
 footer .fl a:hover{color:#fff}
+
+/* caixas de seleção grandes e fáceis de tocar */
+input[type=checkbox]{appearance:none;-webkit-appearance:none;width:26px;height:26px;min-width:26px;border:2px solid var(--violet);border-radius:7px;background:rgba(255,255,255,.06);cursor:pointer;display:inline-grid;place-items:center;flex:none;margin:0;transition:background .15s}
+input[type=checkbox]:checked{background:var(--grad);border-color:transparent}
+input[type=checkbox]:checked::after{content:"";width:7px;height:13px;border:solid #fff;border-width:0 3px 3px 0;transform:translate(0,-1px) rotate(45deg)}
+input[type=checkbox]:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+label:has(> input[type=checkbox]){cursor:pointer;align-items:center}
+.check{display:flex;gap:.8rem;align-items:center;cursor:pointer;padding:.9rem 1rem;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03);font-size:.95rem;color:var(--text);line-height:1.4}
+.check:has(input:checked){border-color:var(--violet);background:rgba(162,89,255,.1)}
