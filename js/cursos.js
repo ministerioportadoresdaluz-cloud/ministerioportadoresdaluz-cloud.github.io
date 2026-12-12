@@ -232,6 +232,18 @@ ${SITE}`;
     S.aulas = sortAulas(aulas);
   }
 
+  /* catálogo: mostra todos os cursos; os ainda não liberados aparecem com cadeado */
+  function catalogo(soBloqueados) {
+    const lib = (c, g) => S.aulas.some(a => a.categoria === c.id && (!g || a.grupo === g));
+    const blocos = S.cats.map(c => {
+      const itens = (c.porAula || !(c.anos || []).length) ? [{ nome: c.nome, ok: lib(c) }] : c.anos.map(g => ({ nome: g, ok: lib(c, g) }));
+      const mostrar = soBloqueados ? itens.filter(x => !x.ok) : itens;
+      if (!mostrar.length) return '';
+      return `<div class="catbox"><h3>${esc(c.nome)}</h3><div class="catlist">${mostrar.map(x => `<div class="catitem ${x.ok ? 'ok' : ''}"><span>${esc(x.nome)}</span><span class="small">${x.ok ? 'Liberado' : '🔒 Aguardando liberação'}</span></div>`).join('')}</div></div>`;
+    }).join('');
+    return blocos ? `<div class="catalogo">${soBloqueados ? '<h2>Outros cursos</h2>' : ''}${blocos}</div>` : '';
+  }
+
   function renderMain() {
     const p = S.profile, first = (p.nome || S.user.email).split(' ')[0];
     const visibleCats = S.cats.filter(c => S.aulas.some(a => a.categoria === c.id));
@@ -248,9 +260,9 @@ ${SITE}`;
     } else if (!visibleCats.length && S.admin && S.user.emailVerified) {
       html += `<div class="msg show ok" style="margin-bottom:1rem">Você está no login de administração. Ainda não há aulas cadastradas: use o <strong>Painel do ministério</strong> logo abaixo para criar cursos, adicionar aulas e liberar alunos.</div>`;
     } else if (!visibleCats.length) {
-      html += `<div class="wait"><div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
-        <h2>Cadastro recebido!</h2><p>Seus dados chegaram para a equipe do Ministério Portadores da Luz. Assim que os cursos forem liberados para você, eles aparecem aqui.</p>
-        <p class="small">Dúvidas? Escreva para ministerioportadoresdaluz@gmail.com</p></div>`;
+      html += `<div class="welcome"><h2>Bem-vindo(a) à área de cursos!</h2>
+        <p>Seu cadastro está feito. Os cursos abaixo são liberados pela equipe do Ministério Portadores da Luz; assim que um curso for liberado para você, as aulas aparecem aqui.</p>
+        <p class="small">Dúvidas ou pedido de acesso: ministerioportadoresdaluz@gmail.com</p></div>` + catalogo();
     } else {
       const cat = S.cats.find(c => c.id === S.cat);
       let list = ordenar(cat, S.aulas.filter(a => a.categoria === S.cat));
@@ -271,7 +283,7 @@ ${SITE}`;
               <div class="navbtns"><button class="btn btn-ghost btn-sm" id="prev" ${S.idx === 0 ? 'disabled' : ''}>← Anterior</button><button class="btn btn-ghost btn-sm" id="next" ${S.idx >= list.length - 1 ? 'disabled' : ''}>Próxima →</button></div></div>` : ''}
           </div>
           <div class="list">${list.map((a, i) => `<button class="item ${i === S.idx ? 'on' : ''}" data-i="${i}"><span class="n">${i + 1}</span><span class="t">${esc(a.titulo)}${a.data ? `<small>${fmtData(a.data)}</small>` : ''}</span></button>`).join('') || '<div class="empty">Nenhuma aula aqui ainda.</div>'}</div>
-        </div>`;
+        </div>` + (S.admin ? '' : catalogo(true));
     }
     if (S.admin && S.user.emailVerified) html += '<div class="admin" id="admin"></div>';
     root.innerHTML = html;

@@ -191,3 +191,15 @@ label:has(> input[type=checkbox]){cursor:pointer;align-items:center}
 .culto h2{margin:.6rem 0 .4rem;font-size:1.6rem;color:#fff}
 .culto p{margin:0 0 1.2rem;color:var(--muted, #cfc8f0)}
 .leaders .cargo{margin:.3rem 0 .6rem;color:var(--lav);font-weight:600;letter-spacing:.04em}
+
+/* catálogo de cursos */
+.welcome{max-width:680px;margin:0 auto 2rem;text-align:center}
+.welcome h2{font-family:'Rubik',sans-serif;font-weight:800;font-size:1.8rem;margin-bottom:.6rem}
+.welcome p{color:var(--muted);margin-bottom:.8rem}
+.catalogo{display:grid;gap:1.2rem;margin-top:2.4rem}
+.catalogo>h2{font-family:'Rubik',sans-serif;font-weight:800;font-size:1.4rem}
+.catbox{border:1px solid var(--line);border-radius:18px;padding:1.2rem 1.3rem;background:rgba(255,255,255,.03)}
+.catbox h3{font-size:1.1rem;margin-bottom:.8rem;color:#fff}
+.catlist{display:grid;gap:.5rem}
+.catitem{display:flex;justify-content:space-between;gap:1rem;align-items:center;padding:.75rem 1rem;border-radius:12px;background:rgba(255,255,255,.04)}
+.catitem.ok{background:rgba(162,89,255,.14)}
