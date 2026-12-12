@@ -53,6 +53,8 @@ async function start() {
   const errText = e => ERR[e?.code] || 'Algo deu errado. Tente de novo.';
   const msg = (el, t, ok) => { el.textContent = t; el.className = 'msg show ' + (ok ? 'ok' : 'err'); };
   const fmtData = d => d ? d.split('-').reverse().join('/') : '';
+  // CG (liberado por aula): a aula mais recente primeiro. Demais cursos: Aula 1 primeiro.
+  const ordenar = (cat, list) => (cat && cat.porAula ? [...list].reverse() : list);
   const sortAulas = list => list.sort((a, b) => (a.data || '').localeCompare(b.data || '') || (a.ordem || 0) - (b.ordem || 0) || a.titulo.localeCompare(b.titulo));
 
   function parseYT(url) {
@@ -248,7 +250,7 @@ ${SITE}`;
         <p class="small">Dúvidas? Escreva para ministerioportadoresdaluz@gmail.com</p></div>`;
     } else {
       const cat = S.cats.find(c => c.id === S.cat);
-      let list = S.aulas.filter(a => a.categoria === S.cat);
+      let list = ordenar(cat, S.aulas.filter(a => a.categoria === S.cat));
       const grupos = (cat.anos || []).filter(g => list.some(a => a.grupo === g));
       if (grupos.length) {
         if (!grupos.includes(S.grupo)) { S.grupo = grupos[grupos.length - 1]; S.idx = 0; }
@@ -332,7 +334,7 @@ ${SITE}`;
     const cats = new Set(u.categorias || []), aulas = new Set(u.aulas || []), cursos = new Set(u.cursos || []);
     cell.innerHTML = `<div style="display:grid;gap:1.2rem;padding:.6rem 0">
       ${S.cats.map(c => {
-        const items = sortAulas(S.aulas.filter(a => a.categoria === c.id));
+        const items = ordenar(c, sortAulas(S.aulas.filter(a => a.categoria === c.id)));
         const grupos = (c.anos || []).length ? c.anos.filter(g => items.some(a => a.grupo === g)) : [''];
         return `<div style="border:1px solid var(--line);border-radius:14px;padding:1rem">
           <strong>${esc(c.nome)}</strong>
@@ -378,7 +380,7 @@ ${SITE}`;
   function adCursos(el) {
     if (!AD.catAulas || !S.cats.find(c => c.id === AD.catAulas)) AD.catAulas = S.cats[0]?.id || null;
     const cat = S.cats.find(c => c.id === AD.catAulas);
-    const items = sortAulas(S.aulas.filter(a => a.categoria === AD.catAulas));
+    const items = ordenar(S.cats.find(c => c.id === AD.catAulas), sortAulas(S.aulas.filter(a => a.categoria === AD.catAulas)));
     const ed = AD.editAula ? S.aulas.find(a => a.id === AD.editAula) : null;
     const anos = cat?.anos || [];
     el.innerHTML = `
