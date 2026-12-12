@@ -110,9 +110,12 @@ ${SITE}`;
     root.innerHTML = '<p class="center small">Carregando…</p>';
     S.admin = ADMINS.includes((user.email || '').toLowerCase());
     try {
-      if (S.admin && !user.emailVerified) {
+      if (S.admin) {
+        // renova o acesso para refletir a confirmação do e-mail (evita "sem permissão" com acesso antigo guardado)
         await user.reload();
-        if (auth.currentUser.emailVerified) { await auth.currentUser.getIdToken(true); S.user = auth.currentUser; }
+        const tk = await auth.currentUser.getIdTokenResult();
+        if (auth.currentUser.emailVerified && !tk.claims.email_verified) await auth.currentUser.getIdToken(true);
+        S.user = auth.currentUser;
       }
       const snap = await F.getDoc(F.doc(db, 'usuarios', user.uid));
       if (!snap.exists()) {
