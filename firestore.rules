@@ -21,9 +21,10 @@ service cloud.firestore {
         && request.resource.data.status == 'pendente'
         && request.resource.data.email == request.auth.token.email
         && request.resource.data.categorias.size() == 0
-        && request.resource.data.aulas.size() == 0;
+        && request.resource.data.aulas.size() == 0
+        && request.resource.data.get('cursos', []).size() == 0;
       allow update: if isAdmin() || (signedIn() && request.auth.uid == uid
-        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'categorias', 'aulas', 'email']));
+        && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['status', 'categorias', 'aulas', 'cursos', 'email']));
       allow delete: if isAdmin();
     }
 
@@ -34,7 +35,8 @@ service cloud.firestore {
 
     match /aulas/{id} {
       allow read: if isAdmin()
-        || (active() && (resource.data.categoria in me().categorias || id in me().aulas));
+        || (active() && (resource.data.categoria in me().categorias || id in me().aulas
+            || resource.data.get('curso', '') in me().get('cursos', [])));
       allow write: if isAdmin();
     }
   }

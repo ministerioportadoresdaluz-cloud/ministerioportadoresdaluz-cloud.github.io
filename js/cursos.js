@@ -213,6 +213,12 @@ ${SITE}`;
         const q = await F.getDocs(F.query(F.collection(db, 'aulas'), F.where('categoria', '==', c)));
         q.docs.forEach(d => { seen.add(d.id); aulas.push({ id: d.id, ...d.data() }); });
       }
+      for (const k of S.profile.cursos || []) {
+        try {
+          const q = await F.getDocs(F.query(F.collection(db, 'aulas'), F.where('curso', '==', k)));
+          q.docs.forEach(d => { if (!seen.has(d.id)) { seen.add(d.id); aulas.push({ id: d.id, ...d.data() }); } });
+        } catch (e) { }
+      }
       for (const id of S.profile.aulas || []) {
         if (seen.has(id)) continue;
         try { const d = await F.getDoc(F.doc(db, 'aulas', id)); if (d.exists()) aulas.push({ id: d.id, ...d.data() }); } catch (e) { }
@@ -300,6 +306,7 @@ ${SITE}`;
       if (u.status === 'bloqueado') return 'Bloqueado';
       const cs = (u.categorias || []).map(id => S.cats.find(c => c.id === id)?.nome || id);
       const n = (u.aulas || []).length;
+      (u.cursos || []).forEach(k => { const [c, g] = k.split('|'); if (!(u.categorias || []).includes(c)) cs.push(g); });
       return [...cs, n ? `${n} aula${n > 1 ? 's' : ''} avulsa${n > 1 ? 's' : ''}` : ''].filter(Boolean).join(' · ') || 'Nenhum acesso ainda';
     };
     el.innerHTML = `
@@ -322,14 +329,16 @@ ${SITE}`;
   function accessEditor(el, u) {
     const cell = el.querySelector('#acc-' + u.uid);
     if (!cell) return;
-    const cats = new Set(u.categorias || []), aulas = new Set(u.aulas || []);
+    const cats = new Set(u.categorias || []), aulas = new Set(u.aulas || []), cursos = new Set(u.cursos || []);
     cell.innerHTML = `<div style="display:grid;gap:1.2rem;padding:.6rem 0">
       ${S.cats.map(c => {
         const items = sortAulas(S.aulas.filter(a => a.categoria === c.id));
         const grupos = (c.anos || []).length ? c.anos.filter(g => items.some(a => a.grupo === g)) : [''];
         return `<div style="border:1px solid var(--line);border-radius:14px;padding:1rem">
           <strong>${esc(c.nome)}</strong>
-          <label style="display:flex;gap:.5rem;margin:.6rem 0" class="small"><input type="checkbox" data-cat="${esc(c.id)}" ${cats.has(c.id) ? 'checked' : ''}> Liberar o curso inteiro (todas as aulas, inclusive as futuras)</label>
+          <label style="display:flex;gap:.5rem;margin:.6rem 0" class="small"><input type="checkbox" data-cat="${esc(c.id)}" ${cats.has(c.id) ? 'checked' : ''}> Liberar tudo de ${esc(c.nome)} (todas as aulas, inclusive as futuras)</label>
+          ${grupos.filter(Boolean).length ? `<p class="small" style="margin:.6rem 0 .3rem">Ou libere ${c.porAula ? 'um ano' : 'um curso'} inteiro:</p>
+            <div style="display:grid;gap:.3rem;margin-left:.4rem">${grupos.filter(Boolean).map(g => `<label class="small" style="display:flex;gap:.5rem"><input type="checkbox" data-curso="${esc(c.id + '|' + g)}" ${cursos.has(c.id + '|' + g) ? 'checked' : ''}> ${esc(g)} · ${items.filter(a => a.grupo === g).length} aula(s)</label>`).join('')}</div>` : ''}
           ${c.porAula ? `<p class="small" style="margin:.4rem 0">Ou marque só as aulas que esta pessoa pode assistir:</p>
             ${grupos.map(g => {
               const gi = items.filter(a => !g || a.grupo === g);
@@ -348,15 +357,16 @@ ${SITE}`;
     cell.querySelector('#accsave').onclick = async () => {
       const categorias = [...cell.querySelectorAll('[data-cat]:checked')].map(i => i.dataset.cat);
       const aulasSel = [...cell.querySelectorAll('[data-aula]:checked')].map(i => i.dataset.aula);
-      const status = u.status === 'bloqueado' ? 'bloqueado' : (categorias.length || aulasSel.length ? 'aprovado' : 'pendente');
+      const cursosSel = [...cell.querySelectorAll('[data-curso]:checked')].map(i => i.dataset.curso);
+      const status = u.status === 'bloqueado' ? 'bloqueado' : (categorias.length || aulasSel.length || cursosSel.length ? 'aprovado' : 'pendente');
       try {
-        await F.updateDoc(F.doc(db, 'usuarios', u.uid), { categorias, aulas: aulasSel, status });
-        Object.assign(u, { categorias, aulas: aulasSel, status });
+        await F.updateDoc(F.doc(db, 'usuarios', u.uid), { categorias, aulas: aulasSel, cursos: cursosSel, status });
+        Object.assign(u, { categorias, aulas: aulasSel, cursos: cursosSel, status });
         AD.editUser = null; adAlunos(el.closest('#adbody'));
       } catch (e) { msg(out, errText(e)); }
     };
     cell.querySelector('#accblock').onclick = async () => {
-      const status = u.status === 'bloqueado' ? ((u.categorias || []).length || (u.aulas || []).length ? 'aprovado' : 'pendente') : 'bloqueado';
+      const status = u.status === 'bloqueado' ? ((u.categorias || []).length || (u.aulas || []).length || (u.cursos || []).length ? 'aprovado' : 'pendente') : 'bloqueado';
       try { await F.updateDoc(F.doc(db, 'usuarios', u.uid), { status }); u.status = status; adAlunos(el.closest('#adbody')); } catch (e) { msg(out, errText(e)); }
     };
     cell.querySelector('#accdel').onclick = async () => {
@@ -382,7 +392,7 @@ ${SITE}`;
         <strong id="catft">Novo curso</strong>
         <div class="row2">
           <div class="field"><label for="cn">Nome do curso</label><input id="cn" required placeholder="Ex.: Cursos Avulsos · Profeta Marcelo Werle"></div>
-          <div class="field"><label for="ca">Anos (opcional, separados por vírgula)</label><input id="ca" placeholder="Ex.: 2024, 2025, 2026"></div>
+          <div class="field"><label for="ca">Anos ou cursos dentro desta aba (opcional, separados por vírgula)</label><input id="ca" placeholder="Ex.: 2024, 2025, 2026  ou  Vencedores, Árvore da Vida"></div>
         </div>
         <label class="small" style="display:flex;gap:.5rem"><input type="checkbox" id="cp"> Permitir liberar aula por aula (como na Casa de Governo)</label>
         <input type="hidden" id="cid">
@@ -399,7 +409,7 @@ ${SITE}`;
         <div class="field"><label for="al">Link do YouTube (vídeo ou playlist, pode ser não listado)</label><input id="al" required value="${ed ? esc(ed.tipo === 'playlist' ? 'https://www.youtube.com/playlist?list=' + ed.yt : 'https://youtu.be/' + ed.yt) : ''}" placeholder="https://youtu.be/…"></div>
         <div class="row2">
           <div class="field"><label for="ad">Data da aula</label><input id="ad" type="date" value="${esc(ed?.data || '')}"></div>
-          ${anos.length ? `<div class="field"><label for="ag">Ano / turma</label><select id="ag">${anos.map(g => `<option ${(ed ? ed.grupo === g : g === anos[anos.length - 1]) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : '<div></div>'}
+          ${anos.length ? `<div class="field"><label for="ag">Ano / curso</label><select id="ag">${anos.map(g => `<option ${(ed ? ed.grupo === g : g === anos[anos.length - 1]) ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></div>` : '<div></div>'}
         </div>
         <div class="msg" id="aulam"></div>
         <div class="tdact"><button class="btn btn-primary btn-sm" type="submit">${ed ? 'Salvar alterações' : 'Adicionar aula'}</button>${ed ? '<button class="btn btn-ghost btn-sm" type="button" id="aulacancel">Cancelar</button>' : ''}</div>
@@ -449,7 +459,7 @@ ${SITE}`;
     el.querySelector('#aulacancel')?.addEventListener('click', () => { AD.editAula = null; adCursos(el); });
     el.querySelector('#seed')?.addEventListener('click', async () => {
       const b = F.writeBatch(db), novas = [];
-      CG2026.forEach(([data, titulo, yt]) => { const r = F.doc(F.collection(db, 'aulas')); const a = { categoria: 'cg', grupo: '2026', titulo, data, tipo: 'video', yt }; b.set(r, a); novas.push({ id: r.id, ...a }); });
+      CG2026.forEach(([data, titulo, yt]) => { const r = F.doc(F.collection(db, 'aulas')); const a = { categoria: 'cg', grupo: '2026', curso: 'cg|2026', titulo, data, tipo: 'video', yt }; b.set(r, a); novas.push({ id: r.id, ...a }); });
       try { await b.commit(); S.aulas = sortAulas([...S.aulas, ...novas]); adCursos(el); } catch (e) { alert(errText(e)); }
     });
     const af = el.querySelector('#aulaf');
@@ -459,7 +469,8 @@ ${SITE}`;
       const titulo = af.querySelector('#at').value.trim(), yt = parseYT(af.querySelector('#al').value);
       if (!titulo) return msg(out, 'Informe o título da aula.');
       if (!yt) return msg(out, 'Link do YouTube não reconhecido. Copie o link do vídeo (youtu.be/…) ou da playlist (…list=…).');
-      const data = { categoria: AD.catAulas, titulo, data: af.querySelector('#ad').value, grupo: af.querySelector('#ag')?.value || '', ...yt };
+      const grupo = af.querySelector('#ag')?.value || '';
+      const data = { categoria: AD.catAulas, titulo, data: af.querySelector('#ad').value, grupo, curso: AD.catAulas + '|' + grupo, ...yt };
       try {
         if (ed) { await F.updateDoc(F.doc(db, 'aulas', ed.id), data); Object.assign(ed, data); }
         else { const r = await F.addDoc(F.collection(db, 'aulas'), data); S.aulas.push({ id: r.id, ...data }); }
