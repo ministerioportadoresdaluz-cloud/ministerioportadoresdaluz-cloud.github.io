@@ -67,6 +67,40 @@ async function start() {
     ? `https://www.youtube-nocookie.com/embed/videoseries?list=${encodeURIComponent(a.yt)}&rel=0`
     : `https://www.youtube-nocookie.com/embed/${encodeURIComponent(a.yt)}?rel=0`;
 
+  const SITE = 'https://ministerioportadoresdaluz-cloud.github.io/';
+  const ACS = { url: SITE + '#cursos' };
+
+  /* e-mail de boas-vindas para o aluno (com o link do site) + aviso de novo cadastro para o ministério */
+  function boasVindas(nome, email, d) {
+    const primeiro = (nome || '').split(' ')[0] || 'tudo bem';
+    const texto = `Olá, ${primeiro}!
+
+Seu cadastro na área de cursos do Ministério Portadores da Luz deu certo. Que alegria ter você conosco!
+
+👉 Acesse a área de cursos sempre que quiser:
+${SITE}#cursos
+
+Entre com este e-mail (${email}) e a senha que você criou.
+Os cursos aparecem para você assim que a nossa equipe liberar o seu acesso.
+
+Você também vai receber um e-mail separado para confirmar o seu endereço de e-mail.
+
+Dúvidas? Responda este e-mail ou escreva para ministerioportadoresdaluz@gmail.com
+
+Com carinho,
+Equipe App Portadores da Luz
+${SITE}`;
+    fetch('https://formsubmit.co/ajax/ministerioportadoresdaluz@gmail.com', {
+      method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+      body: JSON.stringify({
+        _subject: `Novo cadastro na área de cursos · ${nome}`, _template: 'table', _captcha: 'false',
+        _autoresponse: texto, _replyto: email,
+        Nome: nome, email, WhatsApp: d.whatsapp, Cidade: d.cidade, País: d.pais, Igreja: d.igreja || '-',
+        Aviso: 'Para liberar os cursos, entre no site com o login do ministério: Cursos → Painel do ministério → Alunos e acessos.'
+      })
+    }).catch(() => {});
+  }
+
   /* ---------------- autenticação ---------------- */
   A.onAuthStateChanged(auth, async user => {
     S.user = user;
@@ -141,7 +175,7 @@ async function start() {
         if (m === 'entrar') {
           await A.signInWithEmailAndPassword(auth, email, root.querySelector('#f-senha').value);
         } else if (m === 'esqueci') {
-          await A.sendPasswordResetEmail(auth, email);
+          await A.sendPasswordResetEmail(auth, email, ACS);
           msg(out, 'Pronto! Se houver uma conta com este e-mail, você vai receber o link em alguns minutos (confira também o spam).', true);
         } else {
           const s1 = root.querySelector('#f-senha').value, s2 = root.querySelector('#f-senha2').value;
@@ -152,7 +186,8 @@ async function start() {
           sessionStorage.setItem('pdl-cadastro', JSON.stringify({ nome: v('f-nome'), whatsapp: v('f-wa'), nascimento: v('f-nasc'), cidade: v('f-cid'), pais: v('f-pais'), igreja: v('f-igr') }));
           const cred = await A.createUserWithEmailAndPassword(auth, email, s1);
           await A.updateProfile(cred.user, { displayName: v('f-nome') });
-          A.sendEmailVerification(cred.user).catch(() => {});
+          A.sendEmailVerification(cred.user, ACS).catch(() => {});
+          boasVindas(v('f-nome'), email, { whatsapp: v('f-wa'), cidade: v('f-cid'), pais: v('f-pais'), igreja: v('f-igr') });
         }
       } catch (e) { msg(out, e.t || errText(e)); }
       finally { btn.disabled = false; }
@@ -230,7 +265,7 @@ async function start() {
     if (S.admin && S.user.emailVerified) html += '<div class="admin" id="admin"></div>';
     root.innerHTML = html;
     root.querySelector('#logout').onclick = () => A.signOut(auth);
-    root.querySelector('#resend')?.addEventListener('click', async e => { await A.sendEmailVerification(S.user).catch(() => {}); e.target.textContent = 'E-mail reenviado'; });
+    root.querySelector('#resend')?.addEventListener('click', async e => { await A.sendEmailVerification(S.user, ACS).catch(() => {}); e.target.textContent = 'E-mail reenviado'; });
     root.querySelectorAll('[data-cat]').forEach(b => b.onclick = () => { S.cat = b.dataset.cat; S.grupo = null; S.idx = 0; renderMain(); });
     root.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { S.grupo = b.dataset.g; S.idx = 0; renderMain(); });
     root.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { S.idx = +b.dataset.i; renderMain(); root.querySelector('.video')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); });
